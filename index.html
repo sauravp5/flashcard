@@ -98,7 +98,7 @@ p.sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
 .nv{display:flex;gap:6px 16px;flex-wrap:wrap;padding:12px 0 0;font-size:14px}.nv a{color:var(--blue);text-decoration:none;font-weight:600}
 .ev{font-size:13px;color:var(--muted);margin:0 0 12px}.lvt{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--btn2);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-family:var(--sans)}
 .dots{display:inline-flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;border:2px solid #c9a400}.dots i.on{background:#ffd400}.qzbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:12px;text-align:center}.qzbox .word{margin:16px 0 6px}.qo{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin:8px 0;font-size:16px}.qo.y{background:var(--okb);border-color:var(--good);font-weight:700}.qo.n{background:var(--badb);border-color:var(--bad)}
-.savebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;text-align:left}.savebox.due{border-color:#d4a017}.savebox p{margin:6px 0 10px;color:var(--muted);font-size:14px}.savebox p:last-child{margin:10px 0 0}
+.savebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;text-align:left}.savebox.due{border-color:#d4a017}.savebox p{margin:6px 0 10px;color:var(--muted);font-size:14px}.savebox p:last-child{margin:10px 0 0}.savebox textarea{width:100%;height:90px;margin:12px 0 8px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
 .pt{font-family:var(--serif,Georgia,serif);margin:20px 2px 10px;font-size:18px}.nfx{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
 .pill.on{background:var(--btn);color:#fff}.tag .lvt{margin:0 0 0 6px}
 @media(prefers-color-scheme:dark){:root{--ink:#e9edf5;--ink2:#c3cde0;--paper:#10161f;--card:#1a2230;--muted:#9ba8bc;--line:#303b4d;--blue:#8fb0ff;--good:#2c9c69;--bad:#d2602a;--btn:#33508f;--btn2:#43588a;--gray:#4b5669;--soft:#252f40;--okb:#17372a;--badb:#40261a}header.top{background:#0c121c}.face{box-shadow:none}.flag{opacity:.85}.seg button.on{background:var(--btn);color:#fff}}
@@ -235,12 +235,30 @@ const evs=c=>{const e=c.ev||{},a=Object.keys(EVN).filter(k=>e[k]>1||(k==='B'&&e[
 const lvt=c=>c.lv?`<span class="lvt">${c.lv}</span>`:'';
 const sumv=c=>Object.values(c.ev||{}).reduce((a,b)=>a+b,0);
 const deckBtn=(d,i)=>{const cc=counts(d.cards),n=levels(d).length;return `<button class="deck" data-i="${i}"><div class="badge" style="background:${d.color};${d.short.length>4?'font-size:12px':''}">${esc(d.short)}</div><div class="meta"><div class="name">${esc(d.name)}</div><div class="desc">${esc(d.desc)}</div>${bar(cc)}<div class="stat">${cc.k}/${cc.n} maîtrisés · ${n} niveau${n>1?'x':''}</div></div></button>`};
-const pn=()=>Object.keys(S.p).length;const sig=()=>{let h=0;for(const s of[...Object.entries(S.p),...Object.entries(S.r).map(([k,v])=>[k,v+5])].map(x=>x.join('=')).sort())for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
-function saveBox(full){const n=pn(),old=S.bk?Math.floor((Date.now()-S.bk)/864e5):null,due=n>0&&(S.bk==null||sig()!==S.bn);
- const when=!n?'Ta progression s’enregistre toute seule dans ce navigateur.':S.bk==null?'Enregistrée dans ce navigateur. Télécharge aussi un fichier pour ne rien perdre.':`Dernier fichier : ${old===0?'aujourd’hui':old===1?'hier':'il y a '+old+' jours'}${due?', des mots ont changé depuis.':'. Tout est à jour.'}`;
- return `<div class="savebox${due?' due':''}"><b>Sauvegarder ma progression</b><p>${when}</p><div class="row"><button class="pill${due?' primary':''}" data-save>Télécharger (JSON)</button>${full?'<button class="pill" data-load>Restaurer un fichier</button>':''}</div>${full?'<p>Nouvel appareil ? Télécharge le fichier ici, puis ouvre-le là-bas avec « Restaurer ».</p>':''}</div>`}
-function saveFile(){S.bk=Date.now();S.bn=sig();save();const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([JSON.stringify({kind:'tef-flashcards',date:d.toISOString(),p:S.p,r:S.r,set:S.set})],{type:'application/json'}));a.download=`tef_flashcards_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-function bindSave(){app.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{saveFile();const x=b.closest('.savebox'),f=!!x.querySelector('[data-load]');x.outerHTML=saveBox(f);bindSave()});app.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>document.getElementById('file').click())}
+// ---------- progress: save, move and merge ----------
+const pn=()=>Object.keys(S.p).length;
+const sig=()=>{let h=0;for(const s of[...Object.entries(S.p),...Object.entries(S.r).map(([k,v])=>[k,v+5])].map(x=>x.join('=')).sort())for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+const inApp=()=>{try{return!!localStorage.getItem('tef-in-app')}catch(e){return false}};
+const progText=()=>JSON.stringify({kind:'tef-flashcards',date:new Date().toISOString(),p:S.p,r:S.r,set:S.set});
+// reads a flashcards file, a full backup, or a sync file from the "progress" folder
+function readProg(t){let d;try{d=JSON.parse(t.trim())}catch(e){return null}if(!d||typeof d!=='object')return null;
+  if(d.m&&typeof d.m==='object'){const o={p:{},r:{}},U='\u001f';for(const k in d.m){const a=k.split(U),e=d.m[k];if(a[0]==='tefcards_v1'&&a.length===3&&o[a[1]]&&Array.isArray(e)&&e[1]===1)o[a[1]][a[2]]=e[2]}return Object.keys(o.p).length?o:null}
+  if(d.tefcards_v1)d=d.tefcards_v1;
+  return!d.p||typeof d.p!=='object'||Array.isArray(d.p)||(d.kind&&d.kind!=='tef-flashcards')?null:d}
+// keeps the better result for each word, so nothing is ever lost
+function addProg(d){let n=0;const r=d.r&&typeof d.r==='object'?d.r:{};
+  for(const id in d.p){const v=d.p[id];if((v!==1&&v!==2)||id==='__proto__')continue;const o=S.p[id]||0,q=Math.min(4,Math.max(0,Math.floor(+r[id]||0)));if(v>o){S.p[id]=v;if(v===1&&q)S.r[id]=q;else delete S.r[id];n++}else if(v===1&&o===1&&q>(S.r[id]||0)){S.r[id]=q;n++}}
+  save();return n}
+function takeProg(t){const d=readProg(t);if(!d){alert('Ce n’est pas une progression des flashcards.');return}const n=addProg(d);alert(n?`C’est fait : ${n} mot${n>1?'s':''} mis à jour. Rien n’a été effacé ici.`:'Tout était déjà à jour.');location.reload()}
+function saveBox(full){const n=pn(),old=S.bk?Math.floor((Date.now()-S.bk)/864e5):null,app_=inApp()||!!window.TEFSYNC,due=!app_&&n>0&&(S.bk==null||sig()!==S.bn);
+  const when=app_?'Ta progression est enregistrée et synchronisée par iCloud.':!n?'Ta progression s’enregistre toute seule dans ce navigateur.':S.bk==null?'Enregistrée dans ce navigateur. Télécharge aussi un fichier pour ne rien perdre.':`Dernier fichier : ${old===0?'aujourd’hui':old===1?'hier':'il y a '+old+' jours'}${due?', des mots ont changé depuis.':'. Tout est à jour.'}`;
+  return `<div class="savebox${due?' due':''}"${full?' data-full':''}><b>${full?'Ma progression':'Sauvegarder ma progression'}</b><p>${when}</p><div class="row">${inApp()?'':`<button class="pill${due?' primary':''}" data-save>Télécharger (JSON)</button>`}${full?'<button class="pill" data-copy>Copier</button><button class="pill" data-paste>Coller</button><button class="pill" data-load>Ouvrir un fichier</button>':''}</div>${full?'<div data-pz hidden><textarea aria-label="Progression copiée" placeholder="Colle ici la progression copiée"></textarea><button class="pill primary" data-add>Ajouter ces mots</button></div><p>Pour passer d’une version à l’autre : « Copier » ici, puis « Coller » là-bas. Le meilleur résultat de chaque mot est gardé.</p>':''}</div>`}
+function saveFile(){S.bk=Date.now();S.bn=sig();save();const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([progText()],{type:'application/json'}));a.download=`tef_flashcards_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+async function copyProg(b){const t=progText();let ok=false;const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(a);a.focus();a.select();a.setSelectionRange(0,t.length);try{ok=document.execCommand('copy')}catch(e){}a.remove();
+  if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch(e){}b.textContent=ok?`Copié ✓ (${pn()} mots)`:'Copie impossible ici'}
+function bindSave(){app.querySelectorAll('.savebox').forEach(x=>{const q=s=>x.querySelector(s),on=(s,f)=>{const b=q(s);if(b)b.onclick=()=>f(b)};
+  on('[data-save]',()=>{saveFile();const f=x.hasAttribute('data-full');x.outerHTML=saveBox(f);bindSave()});on('[data-copy]',copyProg);on('[data-load]',()=>document.getElementById('file').click());
+  on('[data-paste]',()=>{const z=q('[data-pz]');z.hidden=!z.hidden;if(!z.hidden)q('textarea').focus()});on('[data-add]',()=>{const t=q('textarea').value;if(t.trim())takeProg(t)})})}
 function home(){
   setTitle('TEF Flashcards','A2 · B1 · B2 · C1 · C2 · avec audio');
   const all=ALL,c=counts(CORE),missed=all.filter(x=>st(x.id)===1),sec=g=>VIEW.map((d,i)=>d.g===g?deckBtn(d,i):'').join('');
@@ -378,7 +396,7 @@ function quiz(cards,t){
   function end(){
     const g=Q.length-bad.length;
     app.innerHTML=`<div class="done-box"><div class="big">${bad.length?`${g} sur ${Q.length}`:'Sans faute, bravo !'}</div><p class="sub">${bad.length?`${bad.length>1?`${bad.length} mots repartent`:'1 mot repart'} en révision : ${bad.map(c=>`<b>${esc(c.w)}</b>`).join(', ')}. Ensuite, un nouveau quiz sur ${bad.length>1?'ces mots':'ce mot'}.`:'Tous ces mots sont maîtrisés.'}</p>
-    <div class="row" style="justify-content:center">${bad.length?'<button class="pill primary" id="again">Réviser mes erreurs</button>':''}<button class="pill${bad.length?'':' primary'}" id="backL">${bad.length?'Plus tard':'Terminer'}</button></div></div>${saveBox(false)}`;bindSave();
+    <div class="row" style="justify-content:center">${bad.length?'<button class="pill primary" id="again">Réviser mes erreurs</button>':''}<button class="pill${bad.length?'':' primary'}" id="backL">${bad.length?'Plus tard':'Terminer'}</button></div></div>${window.TEFSYNC?'':saveBox(false)}`;bindSave();
     const a=document.getElementById('again');if(a)a.onclick=()=>study(bad,t,'Mes erreurs');document.getElementById('backL').onclick=()=>backBtn.onclick();
   }
   ask();
@@ -392,14 +410,9 @@ document.getElementById('closeSheet').onclick=()=>{sheet.classList.remove('open'
 sheet.onclick=e=>{if(e.target===sheet)document.getElementById('closeSheet').onclick()};
 document.getElementById('resetBtn').onclick=()=>TEFClear.clear(['tefcards_v1']);
 const ub=document.getElementById('undoBtn');ub.hidden=!TEFClear.canUndo(['tefcards_v1']);ub.onclick=()=>TEFClear.undo();
-document.getElementById('exp').onclick=saveFile;
+const ex=document.getElementById('exp');if(inApp()){ex.textContent='Copier';ex.onclick=()=>copyProg(ex)}else ex.onclick=saveFile;
 document.getElementById('imp').onclick=()=>document.getElementById('file').click();
-document.getElementById('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){}
-  if(d&&d.tefcards_v1)d=d.tefcards_v1;
-  if(!d||!d.p||typeof d.p!=='object'||Array.isArray(d.p)||(d.kind&&d.kind!=='tef-flashcards'))return alert('Ce fichier n’est pas une sauvegarde des flashcards.');
-  let n=0;const r=d.r&&typeof d.r==='object'?d.r:{};
-  for(const id in d.p){const v=d.p[id];if(v!==1&&v!==2)continue;const o=S.p[id]||0,q=Math.min(4,Math.max(0,Math.floor(+r[id]||0)));if(v>o){S.p[id]=v;if(v===1&&q)S.r[id]=q;else delete S.r[id];n++}else if(v===1&&o===1&&q>(S.r[id]||0)){S.r[id]=q;n++}}
-  save();alert(n?`C’est fait : ${n} mot${n>1?'s':''} mis à jour. Rien n’a été effacé ici.`:'Tout était déjà à jour.');location.reload()};
+document.getElementById('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)takeProg(await f.text())};
 const want=decodeURIComponent(location.hash.slice(1)),wi=VIEW.findIndex(d=>d.short===want);
 go(home);if(wi>=0)go(()=>deckView(wi));
 })();

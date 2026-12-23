@@ -98,6 +98,9 @@ p.sub{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
 .nv{display:flex;gap:6px 16px;flex-wrap:wrap;padding:12px 0 0;font-size:14px}.nv a{color:var(--blue);text-decoration:none;font-weight:600}
 .ev{font-size:13px;color:var(--muted);margin:0 0 12px}.lvt{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--btn2);border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:middle;font-family:var(--sans)}
 .dots{display:inline-flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;border:2px solid #c9a400}.dots i.on{background:#ffd400}.qzbox{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:12px;text-align:center}.qzbox .word{margin:16px 0 6px}.qo{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px;margin:8px 0;font-size:16px}.qo.y{background:var(--okb);border-color:var(--good);font-weight:700}.qo.n{background:var(--badb);border-color:var(--bad)}
+.tk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);color:var(--muted);font:700 13px var(--sans);vertical-align:middle;position:relative}.tk:not(.lg)::after{content:'';position:absolute;inset:-9px}.tk[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--card)}.tk.lg{width:auto;height:32px;border-radius:99px;padding:0 12px}.face>.tk{position:absolute;top:17px;right:17px}
+.mk{display:flex;gap:8px;margin-top:10px}.mk button{padding:8px 13px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}.mk .mr[aria-pressed=true]{background:#d92d2d;border-color:#d92d2d;color:#fff}.mk .mg[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#fff}.dot.l{background:#d92d2d}.dot.y{background:#ffd400}
+.wi{font-size:22px;text-align:center;font-family:var(--serif);color:var(--ink)}.kr{display:flex;gap:4px;justify-content:center;margin:5px 0}.ky{flex:1 1 0;max-width:52px;height:44px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:18px;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}.ky.wd,.ky[style]{max-width:none}.ky:active{background:var(--soft)}.wa{font-family:var(--serif);font-size:26px;font-weight:700;margin:12px 0;line-height:1.3}.wa small{display:block;font:500 12px var(--sans);color:var(--muted)}.xl{color:var(--bad);text-decoration:line-through}.ml{color:var(--bad);text-decoration:underline;text-underline-offset:4px}[hidden]{display:none!important}
 .savebox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:18px 0;text-align:left}.savebox.due{border-color:#d4a017}.savebox p{margin:6px 0 10px;color:var(--muted);font-size:14px}.savebox p:last-child{margin:10px 0 0}.savebox textarea{width:100%;height:90px;margin:12px 0 8px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
 .pt{font-family:var(--serif,Georgia,serif);margin:20px 2px 10px;font-size:18px}.nfx{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
 .pill.on{background:var(--btn);color:#fff}.tag .lvt{margin:0 0 0 6px}
@@ -164,7 +167,7 @@ function clear(keys,done){
     ks.forEach(k=>{const r=localStorage.getItem(k);if(r!=null)snap[k]=r});
     try{put(U,{d:Date.now(),k:snap})}catch(e){if(!confirm('There is no room to keep an undo copy. Clear anyway?'))return}
     ks.forEach(k=>{const v=get(k);if(!v)return;
-      if(k==='tefcards_v1'){v.p={};v.r={}}
+      if(k==='tefcards_v1'){v.p={};v.r={};v.sp={}}
       else if(k==='tef-writing'){const drafts=q('#tcld').checked;for(const id in v.t){if(drafts||!(v.t[id].d||'').trim())delete v.t[id];else v.t[id]={...v.t[id],r:0}}}
       else if(k==='tef-mock'){v.h=[];v.cur=null}
       else{v.t={};if(v.b)v.b={};if(v.pd)v.pd={};if('last' in v)v.last=0}
@@ -180,7 +183,8 @@ const RAW = {"cards":[{"id":"QST:d'après, selon","w":"d'après, selon","m":"acc
 const CARD=Object.fromEntries(RAW.cards.map(c=>[c.id,c]));
 const VIEW=RAW.decks.map(d=>({...d,parts:d.parts.map(p=>[p[0],p[1].map(i=>CARD[i])])}));VIEW.forEach(d=>d.cards=d.parts.flatMap(p=>p[1]));
 const DECKS=VIEW.filter(d=>d.g!==1);const HOME={};VIEW.forEach(d=>d.cards.forEach(c=>{HOME[c.id]=HOME[c.id]||d}));
-const ALL=RAW.cards,CORE=ALL.filter(c=>!c.x||c.id.startsWith('TR:'));
+const DIC=RAW.dic.map(([w,m,lv])=>({id:'DX:'+w,w,m,s:'',e:'',wk:'',sk:'',lv,x:1}));
+const ALL=[...RAW.cards,...DIC],CORE=RAW.cards.filter(c=>!c.x||c.id.startsWith('TR:'));
 const AUDIO = window.TEF_AUDIO=window.TEF_AUDIO||{};
 </script>
 <script>
@@ -188,7 +192,7 @@ const AUDIO = window.TEF_AUDIO=window.TEF_AUDIO||{};
 const LS='tefcards_v1';
 function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-let S=load(); S.p=S.p||{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
+let S=load(); S.p=S.p||{};S.sp=S.sp&&typeof S.sp==='object'?S.sp:{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
 const LEVEL=50;
 const app=document.getElementById('app'), titleEl=document.getElementById('title'), backBtn=document.getElementById('backBtn');
 const ICON='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
@@ -197,7 +201,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const player=new Audio(); player.preload='auto'; let curBtn=null;
 const AUF={},AK={};RAW.cards.forEach(c=>{AK[c.wk]=c.au;if(c.sk)AK[c.sk]=c.au});
 const need=n=>AUF[n]=AUF[n]||new Promise(r=>{const s=document.createElement('script');s.src='audio/audio-'+String(n).padStart(2,'0')+'.js';s.onload=()=>r();s.onerror=()=>{delete AUF[n];s.remove();r()};document.body.append(s)});
-const warm=async cards=>{for(const n of [...new Set(cards.map(c=>c.au))])await need(n)};
+const warm=async cards=>{for(const n of [...new Set(cards.map(c=>c.au).filter(Boolean))])await need(n)};
 let sayNo=0;
 async function speak(key,text,btn){const me=++sayNo;if(!AUDIO[key]&&AK[key]){if(btn)btn.classList.add('playing');await Promise.race([need(AK[key]),new Promise(r=>setTimeout(r,6000))]);if(btn)btn.classList.remove('playing');if(me!==sayNo)return}
   try{player.pause()}catch(e){}
@@ -237,19 +241,28 @@ const sumv=c=>Object.values(c.ev||{}).reduce((a,b)=>a+b,0);
 const deckBtn=(d,i)=>{const cc=counts(d.cards),n=levels(d).length;return `<button class="deck" data-i="${i}"><div class="badge" style="background:${d.color};${d.short.length>4?'font-size:12px':''}">${esc(d.short)}</div><div class="meta"><div class="name">${esc(d.name)}</div><div class="desc">${esc(d.desc)}</div>${bar(cc)}<div class="stat">${cc.k}/${cc.n} maîtrisés · ${n} niveau${n>1?'x':''}</div></div></button>`};
 // ---------- progress: save, move and merge ----------
 const pn=()=>Object.keys(S.p).length;
-const sig=()=>{let h=0;for(const s of[...Object.entries(S.p),...Object.entries(S.r).map(([k,v])=>[k,v+5])].map(x=>x.join('=')).sort())for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+const sig=()=>{let h=0;for(const s of[...Object.entries(S.p),...Object.entries(S.r).map(([k,v])=>[k,v+5]),...Object.keys(S.sp).map(k=>[k,'t'])].map(x=>x.join('=')).sort())for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
 const inApp=()=>{try{return!!localStorage.getItem('tef-in-app')}catch(e){return false}};
-const progText=()=>JSON.stringify({kind:'tef-flashcards',date:new Date().toISOString(),p:S.p,r:S.r,set:S.set});
+const progText=()=>JSON.stringify({kind:'tef-flashcards',date:new Date().toISOString(),p:S.p,r:S.r,sp:S.sp,set:S.set});
 // reads a flashcards file, a full backup, or a sync file from the "progress" folder
-function readProg(t){let d;try{d=JSON.parse(t.trim())}catch(e){return null}if(!d||typeof d!=='object')return null;
-  if(d.m&&typeof d.m==='object'){const o={p:{},r:{}},U='\u001f';for(const k in d.m){const a=k.split(U),e=d.m[k];if(a[0]==='tefcards_v1'&&a.length===3&&o[a[1]]&&Array.isArray(e)&&e[1]===1)o[a[1]][a[2]]=e[2]}return Object.keys(o.p).length?o:null}
+// repairs text damaged by copying: line breaks inside words, curly quotes, extra text around it
+const flat=s=>s.normalize('NFC').replace(/[‘’]/g,"'").replace(/[\s\u200b-\u200f\u2060\ufeff]+/g,'').toLowerCase();
+let FLAT=null;
+function realId(id){if(!FLAT){FLAT={__proto__:null};ALL.forEach(c=>{FLAT[c.id]=c.id});ALL.forEach(c=>{const k=flat(c.id);if(!FLAT[k])FLAT[k]=c.id})}return FLAT[id]||FLAT[flat(id)]||id}
+const fixIds=o=>{const n={};if(o&&typeof o==='object')for(const k in o)n[realId(k)]=o[k];return n};
+function parseProg(t){const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)return null;t=t.slice(i,j+1);
+  for(const f of[x=>x,x=>x.replace(/\s+/g,' '),x=>x.replace(/[“”„]/g,'"').replace(/\s+/g,' ')])try{return JSON.parse(f(t))}catch(e){}return null}
+function readProg(t){const d=readRaw(t);if(!d)return null;return{...d,p:fixIds(d.p),r:fixIds(d.r),sp:fixIds(d.sp)}}
+function readRaw(t){let d=parseProg(t);if(!d||typeof d!=='object')return null;
+  if(d.m&&typeof d.m==='object'){const o={p:{},r:{},sp:{}},U='\u001f';for(const k in d.m){const a=k.split(U),e=d.m[k];if(a[0]==='tefcards_v1'&&a.length===3&&o[a[1]]&&Array.isArray(e)&&e[1]===1)o[a[1]][a[2]]=e[2]}return Object.keys(o.p).length||Object.keys(o.sp).length?o:null}
   if(d.tefcards_v1)d=d.tefcards_v1;
   return!d.p||typeof d.p!=='object'||Array.isArray(d.p)||(d.kind&&d.kind!=='tef-flashcards')?null:d}
 // keeps the better result for each word, so nothing is ever lost
 function addProg(d){let n=0;const r=d.r&&typeof d.r==='object'?d.r:{};
   for(const id in d.p){const v=d.p[id];if((v!==1&&v!==2)||id==='__proto__')continue;const o=S.p[id]||0,q=Math.min(4,Math.max(0,Math.floor(+r[id]||0)));if(v>o){S.p[id]=v;if(v===1&&q)S.r[id]=q;else delete S.r[id];n++}else if(v===1&&o===1&&q>(S.r[id]||0)){S.r[id]=q;n++}}
+  for(const id in d.sp||{})if((d.sp[id]===1||d.sp[id]===2)&&id!=='__proto__'&&!S.sp[id]){S.sp[id]=d.sp[id];n++}
   save();return n}
-function takeProg(t){const d=readProg(t);if(!d){alert('Ce n’est pas une progression des flashcards.');return}const n=addProg(d);alert(n?`C’est fait : ${n} mot${n>1?'s':''} mis à jour. Rien n’a été effacé ici.`:'Tout était déjà à jour.');location.reload()}
+function takeProg(t){const d=readProg(t);if(!d){alert(/tef-flashcards|tefcards_v1/.test(t)?'Il manque une partie du texte. Copie-le en entier, puis réessaie.':'Ce n’est pas une progression des flashcards.');return}const n=addProg(d);alert(n?`C’est fait : ${n} mot${n>1?'s':''} mis à jour. Rien n’a été effacé ici.`:'Tout était déjà à jour.');location.reload()}
 function saveBox(full){const n=pn(),old=S.bk?Math.floor((Date.now()-S.bk)/864e5):null,app_=inApp()||!!window.TEFSYNC,due=!app_&&n>0&&(S.bk==null||sig()!==S.bn);
   const when=app_?'Ta progression est enregistrée et synchronisée par iCloud.':!n?'Ta progression s’enregistre toute seule dans ce navigateur.':S.bk==null?'Enregistrée dans ce navigateur. Télécharge aussi un fichier pour ne rien perdre.':`Dernier fichier : ${old===0?'aujourd’hui':old===1?'hier':'il y a '+old+' jours'}${due?', des mots ont changé depuis.':'. Tout est à jour.'}`;
   return `<div class="savebox${due?' due':''}"${full?' data-full':''}><b>${full?'Ma progression':'Sauvegarder ma progression'}</b><p>${when}</p><div class="row">${inApp()?'':`<button class="pill${due?' primary':''}" data-save>Télécharger (JSON)</button>`}${full?'<button class="pill" data-copy>Copier</button><button class="pill" data-paste>Coller</button><button class="pill" data-load>Ouvrir un fichier</button>':''}</div>${full?'<div data-pz hidden><textarea aria-label="Progression copiée" placeholder="Colle ici la progression copiée"></textarea><button class="pill primary" data-add>Ajouter ces mots</button></div><p>Pour passer d’une version à l’autre : « Copier » ici, puis « Coller » là-bas. Le meilleur résultat de chaque mot est gardé.</p>':''}</div>`}
@@ -263,13 +276,13 @@ function home(){
   setTitle('TEF Flashcards','A2 · B1 · B2 · C1 · C2 · avec audio');
   const all=ALL,c=counts(CORE),missed=all.filter(x=>st(x.id)===1),sec=g=>VIEW.map((d,i)=>d.g===g?deckBtn(d,i):'').join('');
   let h=`<h2 class="sec">Bonjour !</h2><p class="sub">${c.k} mots maîtrisés sur ${c.n} mots essentiels. Commence par « Question words », puis les paquets de lecture et d’écoute.</p>${bar(c)}`;
-  h+=`<div class="row" style="margin-top:14px">`+(missed.length?`<button class="pill primary" id="revMissed">${missed.length>1?`Revoir mes ${missed.length} mots`:"Revoir mon mot"} à travailler</button>`:'')+`<button class="pill" id="searchAll">Rechercher un mot</button>${pn()?'<button class="pill" id="qs">Sauvegarder (JSON)</button>':""}</div>`;
+  h+=`<div class="row" style="margin-top:14px">`+(missed.length?`<button class="pill primary" id="revMissed">${missed.length>1?`Revoir mes ${missed.length} mots`:"Revoir mon mot"} à travailler</button>`:'')+`<button class="pill" id="searchAll">Rechercher un mot</button>${pn()?'<button class="pill" id="qs">Sauvegarder (JSON)</button>':""}<button class="pill" id="spB">Orthographe ✓${ticked().length?` (${ticked().length})`:""}</button></div>`;
   h+='<h2 class="sec">Par épreuve</h2>'+sec(0)+'<h2 class="sec">Par niveau</h2><p class="sub">Les mêmes mots, classés par niveau. Ta progression est partagée.</p>'+sec(1)+'<h2 class="sec">Bonus : français et anglais</h2><p class="sub">En plus des mots essentiels.</p>'+sec(2);
   h+=saveBox(true)+`<p class="foot">Voix : Piper et Kokoro, voix SIWIS (CC BY 4.0). Projet personnel, sans lien avec Le français des affaires ni la CCI Paris Île-de-France.</p>`;h+=`<p class="foot">Tape « Je savais » pour maîtriser un mot, « À revoir » pour le mettre en révision : il revient jusqu’à 5 bonnes réponses, puis un quiz vérifie tout.</p>`;
   app.innerHTML=h;bindSave();const qs=document.getElementById('qs');if(qs)qs.onclick=()=>{saveFile();qs.textContent='Fichier enregistré ✓'};
   app.querySelectorAll('.deck').forEach(b=>b.onclick=()=>go(()=>deckView(+b.dataset.i)));
   const rm=document.getElementById('revMissed'); if(rm)rm.onclick=()=>go(()=>study(missed,'Mots à travailler','Tous les paquets'));
-  document.getElementById('searchAll').onclick=()=>go(()=>listView(all,'Rechercher','Tous les mots des examens',true));
+  document.getElementById('searchAll').onclick=()=>go(searchView);document.getElementById('spB').onclick=()=>go(spellHome);
 }
 // ---------- deck ----------
 function deckView(i){
@@ -296,16 +309,23 @@ function levelView(i,j){
 }
 // ---------- list ----------
 const bare=w=>w.toLowerCase().replace(/^(un |une |le |la |les |l['’]|se |s['’])/,'').replace(/ \(.*/,'');
+const searchView=()=>listView(RAW.cards,'Rechercher','Tous les mots des examens',true);
+// red or green set by hand; the same button again takes the colour off. Reviews already done come back after a slip.
+const was={};
+function setSt(c,v){const s=st(c.id);if(s===1&&rv(c.id))was[c.id]=rv(c.id);delete S.r[c.id];if(s===v)delete S.p[c.id];else{S.p[c.id]=v;if(v===1&&was[c.id])S.r[c.id]=was[c.id]}save()}
+const li=c=>{const s=st(c.id),r=rv(c.id);return `<div class="li" data-id="${esc(c.id)}"><span class="dot ${s===2?'k':s===1?(r?'y':'l'):''}"></span><div style="flex:1;min-width:0"><div class="w">${hl(c)}${lvt(c)} ${tick(c)} ${dots(c)}</div><div class="m">${esc(c.m)}</div>${c.s?`<div class="s">${esc(c.s)}</div>`:''}${evs(c)?`<div class="s" style="font-style:normal;font-size:12.5px">${evs(c)}</div>`:''}<div class="mk"><button class="mr" data-v="1" aria-pressed="${s===1}">À revoir</button><button class="mg" data-v="2" aria-pressed="${s===2}">Je sais</button></div></div><div class="btns"><button class="mini" data-k="${c.wk}" data-t="${esc(c.say||c.w)}" aria-label="Écouter le mot">${ICON}MOT</button><button class="mini s2"${c.s?"":" hidden"} data-k="${c.sk}" data-t="${esc(c.s)}" aria-label="Écouter la phrase">${ICON}PHRASE</button></div></div>`};
 function listView(cards,t,s,searchable){
   setTitle(t,s);
-  app.innerHTML=(searchable?`<input class="search" id="q" placeholder="Chercher en français ou en anglais…" autocomplete="off">`:'')+`<div id="lst"></div>`;
-  const lst=document.getElementById('lst');
-  const render=q=>{q=(q||'').toLowerCase().trim();
-    const f=q?cards.filter(c=>(c.w+' '+c.m).toLowerCase().includes(q)):cards;
-    lst.innerHTML=f.sort((a,b)=>q?(bare(b.w)===q)-(bare(a.w)===q)||(b.w.toLowerCase().includes(q)-a.w.toLowerCase().includes(q))||a.w.length-b.w.length:0).slice(0,300).map(c=>{const s=st(c.id);return `<div class="li"><span class="dot ${s===2?'k':s===1?'l':''}"></span><div style="flex:1;min-width:0"><div class="w">${hl(c)}${lvt(c)} ${dots(c)}</div><div class="m">${esc(c.m)}</div><div class="s">${esc(c.s)}</div><div class="s" style="font-style:normal;font-size:12.5px">${evs(c)}</div></div><div class="btns"><button class="mini" data-k="${c.wk}" data-t="${esc(c.say||c.w)}" aria-label="Écouter le mot">${ICON}MOT</button><button class="mini s2"${c.s?"":" hidden"} data-k="${c.sk}" data-t="${esc(c.s)}" aria-label="Écouter la phrase">${ICON}PHRASE</button></div></div>`}).join('')||'<p class="sub">Aucun résultat.</p>';
-    if(searchable&&q.length>1){const o=RAW.dic.filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q)).slice(0,40);if(o.length)lst.insertAdjacentHTML('beforeend','<h3 class="pt">Autres mots vus dans les examens</h3>'+o.map(x=>`<div class="li"><div style="flex:1;min-width:0"><div class="w">${esc(x[0])}<span class="lvt">${x[2]}</span></div><div class="m">${esc(x[1])}</div></div></div>`).join(''))}
-    lst.querySelectorAll('.mini').forEach(b=>b.onclick=()=>speak(b.dataset.k,b.dataset.t,b));
+  app.innerHTML=(searchable?`<input class="search" id="q" placeholder="Chercher en français ou en anglais…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">`:'')+`<p class="sub" style="margin:8px 2px">Touche « À revoir » ou « Je sais » pour corriger un mot, encore une fois pour enlever la couleur. ✓ l’ajoute au quiz d’orthographe.</p><div id="lst"></div>`;
+  const lst=document.getElementById('lst'),by=new Map([...cards,...DIC].map(c=>[c.id,c]));
+  const render=q=>{q=(q||'').toLowerCase().trim().replace(/[’‘]/g,"'");
+    const f=q?cards.filter(c=>(c.w+' '+c.m).toLowerCase().includes(q)):cards.slice();
+    lst.innerHTML=f.sort((a,b)=>q?(bare(b.w)===q)-(bare(a.w)===q)||(b.w.toLowerCase().includes(q)-a.w.toLowerCase().includes(q))||a.w.length-b.w.length:0).slice(0,300).map(li).join('');
+    if(searchable&&q.length>1){const o=DIC.filter(x=>(x.w+' '+x.m).toLowerCase().includes(q)).slice(0,40);if(o.length)lst.insertAdjacentHTML('beforeend','<h3 class="pt">Autres mots vus dans les examens</h3>'+o.map(li).join(''))}
+    if(!lst.innerHTML)lst.innerHTML='<p class="sub">Aucun résultat.</p>';
   };
+  lst.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tk)return flipTick(b);if(b.classList.contains('mini'))return speak(b.dataset.k,b.dataset.t,b);
+    const x=b.closest('.li'),c=by.get(x.dataset.id),v=+b.dataset.v;setSt(c,v);x.outerHTML=li(c)};
   render(''); const q=document.getElementById('q'); if(q)q.oninput=()=>render(q.value);
 }
 // ---------- study: red words need 5 spaced correct reviews, then a quiz ----------
@@ -331,10 +351,10 @@ function study(cards,t,s){
     it=queue[0];cur=it.c;flipped=false;const enFirst=S.set.dir==='en'&&!cur.nf,left=total()-done.size;
     app.innerHTML=`<div class="prog"><span>${done.size}/${total()} terminés</span><span>${left} restant${left>1?'s':''}</span></div>${bar(counts(all),'big')}${legend(counts(all))}
     <div class="scene"><div class="card" id="card">
-      <div class="face"><span class="tag">${enFirst?'English → Français':cur.nf?(cur.id.startsWith('TR:')?'Mieux que « très »':'Anglais → français'):'Français'}${lvt(cur)}${it.x?' · rappel':''}</span>
+      <div class="face">${tick(cur,"lg")}<span class="tag">${enFirst?'English → Français':cur.nf?(cur.id.startsWith('TR:')?'Mieux que « très »':'Anglais → français'):'Français'}${lvt(cur)}${it.x?' · rappel':''}</span>
         <div class="front-main">${enFirst?`<div class="word" style="font-family:var(--sans);font-size:26px">${esc(cur.m)}</div>`:`<div class="word">${hl(cur)}</div>${cur.nf?`<div class="nfx">${NFQ(cur)}</div>`:`<button class="play" id="pw">${ICON} Écouter</button>`}`}${dots(cur)}
         <div class="hint">Touche la carte pour la retourner</div></div></div>
-      <div class="face back-face"><span class="tag">Sens &amp; exemple</span>
+      <div class="face back-face">${tick(cur,"lg")}<span class="tag">Sens &amp; exemple</span>
         <div class="bw">${hl(cur)} <button class="play sm" id="pw2">${ICON} Mot</button></div>
         <div class="meaning">${esc(cur.m)}</div><div class="ev">${evs(cur)}</div>
         <div class="ex"${cur.s?"":" hidden"}><div class="fr">${esc(cur.s)}</div><button class="play sm" id="ps">${ICON} Phrase</button><p class="en">${esc(cur.e)}</p></div>
@@ -344,7 +364,7 @@ function study(cards,t,s){
     const pw=document.getElementById('pw'); if(pw)pw.onclick=e=>{e.stopPropagation();speak(cur.wk,cur.say||cur.w,pw)};
     const pw2=document.getElementById('pw2'); pw2.onclick=e=>{e.stopPropagation();speak(cur.wk,cur.say||cur.w,pw2)};
     const ps=document.getElementById('ps'); ps.onclick=e=>{e.stopPropagation();speak(cur.sk,cur.s,ps)};
-    card.onclick=flip; document.getElementById('flip').onclick=flip;
+    bindTicks(app);card.onclick=flip; document.getElementById('flip').onclick=flip;
     if(!enFirst && !cur.nf && S.set.auto==='1' && !first) speak(cur.wk,cur.say||cur.w,pw);
   }
   function flip(){
@@ -373,16 +393,18 @@ function study(cards,t,s){
 const mw=m=>new Set(m.toLowerCase().replace(/\([^)]*\)/g,'').split(/[^a-z]+/).filter(w=>w.length>3));
 function choices(c,f){
   const a=mw(c.m),k=c.w.toLowerCase(),ok=x=>x.w.toLowerCase()!==k&&x.m!==c.m&&![...mw(x.m)].some(w=>a.has(w));
-  const d=HOME[c.id],art=w=>/^(un|une|le|la|les|l['’])\b/i.test(w)?'n':/(er|ir|re|oir)( |$)/.test(w)?'v':'x';
+  const d=HOME[c.id]||{cards:DIC},art=w=>/^(un|une|le|la|les|l['’])\b/i.test(w)?'n':/(er|ir|re|oir)( |$)/.test(w)?'v':'x';
   const out=[],seen=new Set([c[f]]);
   for(const pool of c.nf?[d.cards.filter(x=>x.id.slice(0,3)===c.id.slice(0,3))]:[d.cards.filter(x=>!x.nf&&art(x.w)===art(c.w)),d.cards.filter(x=>!x.nf),CORE.filter(x=>!x.nf)])for(const x of shuffle(pool)){if(out.length===3)break;if(ok(x)&&!seen.has(x[f])){seen.add(x[f]);out.push(x)}}
   return shuffle([c,...out]);
 }
 function quiz(cards,t){
-  setTitle(t,'Quiz');warm(cards);const Q=shuffle(cards),bad=[];let i=0;
+  setTitle(t,'Quiz');warm(cards);const Q=shuffle(cards),bad=[],sb=[];let i=0;
+  const wr=(c,i)=>S.sp[c.id]||(!c.nf&&i%5===3&&c.w.split(' ').length<4&&!/[,+…]/.test(c.w));
   function ask(){
     if(i>=Q.length)return end();
-    const c=Q[i],toEn=c.nf||i%2===0,f=toEn?'m':'w',o=choices(c,f);
+    const c=Q[i];if(wr(c,i))return writeQ(c,{mode:c.nf||i%2?'son':'sens',next:i+1<Q.length?'Suivant':'Voir le résultat',head:`<div class="prog"><span>Question ${i+1}/${Q.length}</span><span>${bad.length} erreur${bad.length>1?'s':''}</span></div><div class="pbar"><i style="width:${i/Q.length*100}%"></i></div>`,result(ok){if(!ok){S.sp[c.id]=1;sb.push(c)}else if(S.sp[c.id])S.sp[c.id]=2;save()},done(){i++;ask()}});
+    const toEn=c.nf||i%2===0,f=toEn?'m':'w',o=choices(c,f);
     app.innerHTML=`<div class="prog"><span>Question ${i+1}/${Q.length}</span><span>${bad.length} erreur${bad.length>1?'s':''}</span></div><div class="pbar"><i style="width:${i/Q.length*100}%"></i></div>
     <div class="qzbox"><span class="tag">${c.nf?NFQ(c):toEn?'Que veut dire…':'Comment dit-on…'}</span><div class="word" style="${toEn?'':'font-family:var(--sans);font-size:24px'}">${esc(toEn?c.w:c.m)}</div></div>
     ${o.map((x,j)=>`<button class="qo" data-j="${j}">${esc(x[f])}</button>`).join('')}<div id="fb"></div>`;
@@ -394,11 +416,97 @@ function quiz(cards,t){
     });
   }
   function end(){
-    const g=Q.length-bad.length;
-    app.innerHTML=`<div class="done-box"><div class="big">${bad.length?`${g} sur ${Q.length}`:'Sans faute, bravo !'}</div><p class="sub">${bad.length?`${bad.length>1?`${bad.length} mots repartent`:'1 mot repart'} en révision : ${bad.map(c=>`<b>${esc(c.w)}</b>`).join(', ')}. Ensuite, un nouveau quiz sur ${bad.length>1?'ces mots':'ce mot'}.`:'Tous ces mots sont maîtrisés.'}</p>
+    const g=Q.length-bad.length,sp_=sb.length?`<p class="sub">Orthographe à revoir : ${sb.map(c=>`<b>${esc(frw(c))}</b>`).join(', ')}. ${sb.length>1?'Ces mots sont cochés':'Ce mot est coché'} ✓ pour le quiz d’orthographe.</p>`:'';
+    app.innerHTML=`<div class="done-box"><div class="big">${bad.length?`${g} sur ${Q.length}`:sb.length?'Quiz terminé':'Sans faute, bravo !'}</div>${sp_}<p class="sub">${bad.length?`${bad.length>1?`${bad.length} mots repartent`:'1 mot repart'} en révision : ${bad.map(c=>`<b>${esc(c.w)}</b>`).join(', ')}. Ensuite, un nouveau quiz sur ${bad.length>1?'ces mots':'ce mot'}.`:'Tous ces mots sont maîtrisés.'}</p>
     <div class="row" style="justify-content:center">${bad.length?'<button class="pill primary" id="again">Réviser mes erreurs</button>':''}<button class="pill${bad.length?'':' primary'}" id="backL">${bad.length?'Plus tard':'Terminer'}</button></div></div>${window.TEFSYNC?'':saveBox(false)}`;bindSave();
     const a=document.getElementById('again');if(a)a.onclick=()=>study(bad,t,'Mes erreurs');document.getElementById('backL').onclick=()=>backBtn.onclick();
   }
+  ask();
+}
+// ---------- spelling: ticked words (S.sp: 1 = to practise, 2 = last written correctly) ----------
+const ticked=()=>ALL.filter(c=>S.sp[c.id]);
+const tick=(c,cls)=>`<button class="tk ${cls||''}" data-tk="${esc(c.id)}" aria-pressed="${!!S.sp[c.id]}" aria-label="Pratiquer l’orthographe de ce mot">✓${cls?' Épeler':''}</button>`;
+function flipTick(b){const id=b.dataset.tk;if(S.sp[id])delete S.sp[id];else S.sp[id]=1;save();document.querySelectorAll('.tk').forEach(x=>{if(x.dataset.tk===id)x.setAttribute('aria-pressed',!!S.sp[id])})}
+const bindTicks=r=>r.querySelectorAll('.tk').forEach(b=>b.onclick=e=>{e.stopPropagation();flipTick(b)});
+const frw=c=>c.nf?c.say:c.w, sense=c=>c.nf?(c.id.startsWith('TR:')?c.w+((c.m.match(/\([^)]*\)$/)||[''])[0]?' '+c.m.match(/\([^)]*\)$/)[0]:''):c.w):c.m;
+const tidy=s=>s.normalize('NFC').replace(/[’‘ʼ`´]/g,"'").replace(/\([^)]*\)/g,' ').replace(/\+.*$/,'').replace(/…|\.{3}/g,' ').replace(/[!?.,;:]/g,' ').replace(/[‐‑–]/g,'-').replace(/\s*'\s*/g,"'").replace(/\s+/g,' ').trim();
+const norm=s=>tidy(s).toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae'), noacc=s=>norm(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/-/g,' ');
+const split=s=>{const m=/^(un |une |le |la |les |des |l')(.+)$/i.exec(s);return m?[m[1].trim().toLowerCase(),m[2]]:['',s]};
+const GEN={un:'m',le:'m',une:'f',la:'f',les:'p',des:'p'};
+function forms(c){const t=frw(c),a=[t];if(/,/.test(t)&&!/^(EXP|ORAL):/.test(c.id))a.push(...t.split(','));return a.map(x=>({t:tidy(x),g:(/\((m|f)\)/.exec(x)||[])[1]||''})).filter(x=>x.t)}
+// 'ok', 'acc' (only accents or hyphens), 'art' (wrong article) or 'no'
+function judge(c,v){const n=norm(v);let best='no';if(!n)return best;
+  const ps=x=>x.split(',').map(norm).sort().join('|');if(/,/.test(frw(c))&&ps(v)===ps(frw(c)))return'ok';
+  for(const f of forms(c)){const t=norm(f.t);if(n===t)return'ok';const[ta,tb]=split(t),[na,nb]=split(n);
+    if(ta&&nb===tb){const g=GEN[ta]||f.g,el=(na==='le'||na==='la')&&/^[aeiouyhà-ÿ]/.test(tb);if(!na||(!el&&(na==="l'"||!g||GEN[na]===g)))return'ok';best='art'}
+    else if(noacc(n)===noacc(t)||(ta&&!na&&noacc(nb)===noacc(tb)))best=best==='art'?best:'acc'}
+  return best}
+function lcs(a,b){const A=[...a],B=[...b],e=(x,y)=>x.toLowerCase()===y.toLowerCase(),L=Array.from({length:A.length+1},()=>new Uint16Array(B.length+1));
+  for(let i=A.length-1;i>=0;i--)for(let j=B.length-1;j>=0;j--)L[i][j]=e(A[i],B[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ka=[],kb=[];let i=0,j=0;while(i<A.length&&j<B.length)if(e(A[i],B[j])){ka[i++]=1;kb[j++]=1}else if(L[i+1][j]>=L[i][j+1])i++;else j++;
+  const m=(X,k,c)=>X.map((x,i)=>k[i]?esc(x):`<span class="${c}">${x===' '?'&nbsp;':esc(x)}</span>`).join('');return{n:L[0][0],a:m(A,ka,'xl'),b:m(B,kb,'ml')}}
+function compare(c,v){const t=tidy(v);let r=null;for(const f of forms(c)){const w=split(f.t)[0]&&!split(t)[0]?[f.t,split(f.t)[1]]:[f.t];for(const x of w){const d=lcs(t,x);d.s=2*d.n/(t.length+x.length);if(!r||d.s>r.s)r=d}}return r}
+const touch=()=>matchMedia('(pointer:coarse)').matches;
+const ACC=['éèêëàâç','îïôùûœ\'-'],ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
+// one writing question; done(ok) runs when the learner moves on
+function writeQ(c,o){
+  const own=touch()&&S.set.kb!=='0',k=x=>`<button type="button" class="ky" data-c="${esc(x)}">${esc(x)}</button>`,son=o.mode==='son';
+  app.innerHTML=`${o.head}<div class="qzbox"><span class="tag">${son?'Écoute et écris':c.nf?NFQ(c):'Écris en français'}</span>
+    ${son?'':`<div class="word" style="font-family:var(--sans);font-size:24px">${esc(sense(c))}</div>`}
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="play" id="wp">${ICON} Écouter</button>${son?'<button class="pill" id="wh">Voir le sens</button>':''}</div><p class="sub" id="wm" style="margin:0"></p></div>
+    <form id="wf" autocomplete="off"><input class="search wi" id="wi" type="text" ${own?'inputmode="none"':''} lang="fr" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false" enterkeyhint="done" aria-label="Ta réponse" placeholder="Écris le mot">
+    <div id="kb"><div class="kr">${[...ACC[0]].map(k).join('')}</div><div class="kr">${[...ACC[1]].map(k).join('')}</div>${own?ROWS.map((r,i)=>`<div class="kr">${[...r].map(k).join('')}${i===2?'<button type="button" class="ky wd" data-c="del" aria-label="Effacer">⌫</button>':''}</div>`).join('')+'<div class="kr"><button type="button" class="ky" style="flex:1" data-c=" ">espace</button></div>':''}</div>
+    <button class="flipbtn" id="wv" type="submit">Valider</button></form>
+    <div class="row" style="justify-content:center"><button class="pill" id="wn">Je ne sais pas</button>${touch()?`<button class="pill" id="wk">${own?'Clavier du téléphone':'Clavier sans suggestions'}</button>`:''}</div><div id="fb"></div>`;
+  const $=i=>document.getElementById(i),I=$('wi'),say=b=>speak(c.wk,c.say||c.w,b);let over=false;
+  $('wp').onclick=()=>say($('wp'));if($('wh'))$('wh').onclick=()=>{$('wm').textContent=sense(c);$('wh').hidden=true};
+  if(son)say($('wp'));if(!touch())I.focus();
+  $('kb').querySelectorAll('.ky').forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{if(over)return;const x=b.dataset.c,s=I.selectionStart,e=I.selectionEnd;
+    if(x==='del'){if(s!==e)I.setRangeText('',s,e,'end');else if(s>0)I.setRangeText('',s-1,s,'end')}else I.setRangeText(x,s,e,'end');I.scrollLeft=I.scrollWidth;if(!touch())I.focus()}});
+  if($('wk'))$('wk').onclick=()=>{S.set.kb=own?'0':'1';save();const v=I.value;const w=writeQ(c,{...o,quiet:1});const n=$('wi');n.value=v;n.setSelectionRange(v.length,v.length);if(own)n.focus();return w};
+  const check=skip=>{if(over)return;const v=I.value;if(!skip&&!tidy(v)){I.focus();return}over=true;I.blur();const r=skip?'no':judge(c,v),ok=r==='ok';if(o.result)o.result(ok);
+    const d=ok||skip?null:compare(c,v),msg=ok?'Correct.':skip?'Voici le mot.':r==='acc'?'Presque ! Regarde les accents et les traits d’union.':r==='art'?'Bien écrit, mais ce n’est pas le bon article.':'Pas tout à fait.';
+    $('wf').hidden=true;$('wn').parentNode.hidden=true;
+    $('fb').innerHTML=`<div class="qzbox" style="border-color:var(--${ok?'good':'bad'})"><b>${msg}</b>${d?`<p class="wa" lang="fr"><small>Toi</small>${d.a}</p>`:''}<p class="wa" lang="fr">${d?'<small>Le mot</small>':''}${d&&forms(c).length<2?d.b:esc(frw(c))}</p><p class="sub" style="margin:0 0 10px">${esc(sense(c))}${c.s?`<br><i>${esc(c.s)}</i>`:''}</p>${tick(c,'lg')}</div><button class="flipbtn" id="nq">${o.next||'Suivant'}</button>`;
+    bindTicks($('fb'));say();const n=$('nq');n.onclick=()=>{o.done(ok);scrollTo(0,0)};n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})};
+  $('wf').onsubmit=e=>{e.preventDefault();check(false)};$('wn').onclick=()=>check(true);
+}
+// ticked words sort themselves by what makes them hard to write; each word is in one group
+const GRP=[['EXP','Expressions','Plusieurs mots à écrire','#6b4fa0',b=>b.split(/[ ]/).length>2],
+  ['SS','Consonnes doubles','ll, mm, nn, pp, rr, ss, tt…','#c2410c',b=>/([bcdfglmnprst])\1/.test(b)],
+  ['É','Accents et cédille','é, è, ê, à, ç, ï, œ…','#1f4e9e',b=>/[à-öø-ÿœ]/.test(b)],
+  ['…t','Fins muettes','La dernière lettre ne s’entend pas','#0f766e',b=>/([dtsxpz]|ent|gue|que)$/.test(b)],
+  ['abc','Autres mots','Sans piège particulier','#475569',()=>true]];
+const spOk=a=>a.filter(c=>S.sp[c.id]===2).length;
+function groups(L){const G=GRP.map(g=>[]);L.forEach(c=>{const b=split(forms(c)[0].t.toLowerCase())[1];G[GRP.findIndex(g=>g[4](b))].push(c)});return G}
+const spBar=a=>bar({k:spOk(a),y:0,r:0,l:0,n:a.length});
+function spellHome(){
+  const L=ticked(),n=L.length,ok=spOk(L),G=groups(L);setTitle('Orthographe','Mes mots cochés ✓');
+  if(!n){app.innerHTML='<h2 class="sec">Orthographe</h2><p class="sub">Aucun mot coché pour le moment. Touche ✓ sur une carte, dans une liste ou dans la recherche : le mot arrive ici, dans le bon groupe.</p><div class="row"><button class="pill primary" id="ss">Rechercher un mot</button></div>';document.getElementById('ss').onclick=()=>go(searchView);return}
+  app.innerHTML=`<h2 class="sec">Orthographe</h2><p class="sub">${n} mot${n>1?'s':''} coché${n>1?'s':''}, dont ${ok} bien écrit${ok>1?'s':''} la dernière fois.</p>${spBar(L)}${spBtns(L)}
+  <h2 class="sec">Mes groupes</h2><p class="sub">Chaque mot coché se range tout seul selon sa difficulté.</p>${GRP.map((g,i)=>G[i].length?`<button class="deck" data-g="${i}"><div class="badge" style="background:${g[3]}">${g[0]}</div><div class="meta"><div class="name">${g[1]}</div><div class="desc">${g[2]}</div>${spBar(G[i])}<div class="stat">${spOk(G[i])}/${G[i].length} bien écrits</div></div></button>`:'').join('')}`;
+  bindSp(L,'Tous mes mots cochés',spellHome);app.querySelectorAll('.deck').forEach(b=>b.onclick=()=>go(()=>groupView(+b.dataset.g)));
+}
+function groupView(i){const g=GRP[i],L=groups(ticked())[i],n=L.length;setTitle(g[1],'Orthographe');
+  if(!n){app.innerHTML=`<h2 class="sec">${g[1]}</h2><p class="sub">Plus aucun mot coché dans ce groupe.</p>`;return}
+  app.innerHTML=`<h2 class="sec">${g[1]}</h2><p class="sub">${n} mot${n>1?'s':''}, dont ${spOk(L)} bien écrit${spOk(L)>1?'s':''} la dernière fois.</p>${spBar(L)}${spBtns(L)}`;bindSp(L,g[1],()=>groupView(i))}
+function spBtns(L){const m=S.set.sm||'mix',k=Math.min(20,L.length);
+  return `<div class="row" style="margin-top:14px"><button class="pill primary" id="sc">Cartes (${L.length})</button><button class="pill primary" id="sg">Quiz d’orthographe (${k})</button><button class="pill" id="sl">Liste</button></div>
+  <div class="opt" style="border:0;flex-wrap:wrap;gap:8px"><span>Type de quiz</span><div class="seg" id="sm">${[['mix','Mélange'],['son','Dictée'],['sens','Anglais → français']].map(x=>`<button data-v="${x[0]}" class="${x[0]===m?'on':''}">${x[1]}</button>`).join('')}</div></div><p class="sub">Dictée : tu entends le mot, mais tu ne le vois pas. Après les cartes, le quiz te fait aussi écrire ces mots.</p>`}
+function bindSp(L,t,again){const on=(i,f)=>document.getElementById(i).onclick=f;app.querySelectorAll('#sm button').forEach(b=>b.onclick=()=>{S.set.sm=b.dataset.v;save();again()});
+  on('sc',()=>go(()=>study(L,t,'Cartes')));on('sg',()=>go(()=>spell(L)));on('sl',()=>go(()=>listView(L,t,'Orthographe')))}
+function spell(cards,all){
+  setTitle('Orthographe','Quiz');const todo=shuffle(cards.filter(c=>S.sp[c.id]!==2)),rest=shuffle(cards.filter(c=>S.sp[c.id]===2)),Q=(all?shuffle(cards):[...todo,...rest].slice(0,20)),n=Q.length,m=S.set.sm||'mix';
+  let q=shuffle(Q).map((c,i)=>({c,mode:m==='mix'?(i%2?'sens':'son'):m})),seen=0;const good=[],bad=[];
+  function ask(){
+    if(!q.length)return end();const it=q.shift();if(!it.re)seen++;
+    writeQ(it.c,{mode:it.mode,head:`<div class="prog"><span>${it.re?'Encore une fois':`Mot ${seen}/${n}`}</span><span>${bad.length} à retravailler</span></div><div class="pbar"><i style="width:${(seen-1)/n*100}%"></i></div>`,
+      result(ok){if(!it.re){(ok?good:bad).push(it.c);if(S.sp[it.c.id]){S.sp[it.c.id]=ok?2:1;save()}}if(!ok)q.splice(Math.min(q.length,3),0,{...it,re:1})},done:ask})}
+  function end(){
+    const g=good.filter(c=>S.sp[c.id]);
+    app.innerHTML=`<div class="done-box"><div class="big">${bad.length?`${good.length} sur ${n}`:'Sans faute, bravo !'}</div><p class="sub">${bad.length?`À retravailler : ${bad.map(c=>`<b>${esc(frw(c))}</b>`).join(', ')}. Ces mots restent cochés.`:'Tous ces mots sont bien écrits.'}</p>
+    <div class="row" style="justify-content:center">${bad.length?'<button class="pill primary" id="ag">Refaire mes erreurs</button>':''}${g.length?`<button class="pill" id="un">Décocher ${g.length>1?`les ${g.length} mots réussis`:'le mot réussi'}</button>`:''}<button class="pill" id="fi">Terminer</button></div></div>`;
+    const on=(i,f)=>{const b=document.getElementById(i);if(b)b.onclick=f};on('ag',()=>spell(bad,1));on('un',()=>{g.forEach(c=>delete S.sp[c.id]);save();document.getElementById('un').outerHTML='<span class="pill" style="border:0">Décoché ✓</span>'});on('fi',()=>backBtn.onclick())}
   ask();
 }
 // ---------- settings ----------

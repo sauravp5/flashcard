@@ -172,7 +172,7 @@ function clear(keys,done){
     ks.forEach(k=>{const r=localStorage.getItem(k);if(r!=null)snap[k]=r});
     try{put(U,{d:Date.now(),k:snap})}catch(e){if(!confirm('There is no room to keep an undo copy. Clear anyway?'))return}
     ks.forEach(k=>{const v=get(k);if(!v)return;
-      if(k==='tefcards_v1'){v.p={};v.r={};v.sp={};v.nw={}}
+      if(k==='tefcards_v1'){v.p={};v.r={};v.sp={};v.nw={};v.rc={}}
       else if(k==='tef-writing'){const drafts=q('#tcld').checked;for(const id in v.t){if(drafts||!(v.t[id].d||'').trim())delete v.t[id];else v.t[id]={...v.t[id],r:0}}}
       else if(k==='tef-mock'){v.h=[];v.cur=null}
       else{v.t={};if(v.b)v.b={};if(v.pd)v.pd={};if('last' in v)v.last=0}
@@ -197,7 +197,7 @@ const AUDIO = window.TEF_AUDIO=window.TEF_AUDIO||{};
 const LS='tefcards_v1';
 function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-let S=load(); S.p=S.p||{};S.sp=S.sp&&typeof S.sp==='object'?S.sp:{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
+let S=load(); S.p=S.p||{};S.sp=S.sp&&typeof S.sp==='object'?S.sp:{};S.rc=S.rc&&typeof S.rc==='object'?S.rc:{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
 const LEVEL=50;
 const app=document.getElementById('app'), titleEl=document.getElementById('title'), backBtn=document.getElementById('backBtn');
 const ICON='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
@@ -317,7 +317,7 @@ const bare=w=>w.toLowerCase().replace(/^(un |une |le |la |les |l['’]|se |s['�
 const searchView=()=>listView(RAW.cards,'Rechercher','Tous les mots des examens',true);
 // red or green set by hand; the same button again takes the colour off. Reviews already done come back after a slip.
 const was={};
-function setSt(c,v){const s=st(c.id);if(s===1&&rv(c.id))was[c.id]=rv(c.id);delete S.r[c.id];if(s===v)delete S.p[c.id];else{S.p[c.id]=v;if(v===1&&was[c.id])S.r[c.id]=was[c.id]}save()}
+function setSt(c,v){touchW(c.id);const s=st(c.id);if(s===1&&rv(c.id))was[c.id]=rv(c.id);delete S.r[c.id];if(s===v)delete S.p[c.id];else{S.p[c.id]=v;if(v===1&&was[c.id])S.r[c.id]=was[c.id]}save()}
 const li=c=>{const s=st(c.id),r=rv(c.id);return `<div class="li" data-id="${esc(c.id)}"><span class="dot ${s===2?'k':s===1?(r?'y':'l'):''}"></span><div style="flex:1;min-width:0"><div class="w">${hl(c)}${lvt(c)} ${tick(c)} ${dots(c)}</div><div class="m">${esc(c.m)}</div>${c.s?`<div class="s">${esc(c.s)}</div>`:''}${evs(c)?`<div class="s" style="font-style:normal;font-size:12.5px">${evs(c)}</div>`:''}<div class="mk"><button class="mr" data-v="1" aria-pressed="${s===1}">À revoir</button><button class="mg" data-v="2" aria-pressed="${s===2}">Je sais</button></div></div><div class="btns"><button class="mini" data-k="${c.wk}" data-t="${esc(c.say||c.w)}" aria-label="Écouter le mot">${ICON}MOT</button><button class="mini s2"${c.s?"":" hidden"} data-k="${c.sk}" data-t="${esc(c.s)}" aria-label="Écouter la phrase">${ICON}PHRASE</button></div></div>`};
 // one tap handler for every list of words
 const bindList=(lst,by)=>{lst.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tk)return flipTick(b);if(b.classList.contains('mini'))return speak(b.dataset.k,b.dataset.t,b);
@@ -328,7 +328,8 @@ function listView(cards,t,s,searchable){
   const lst=document.getElementById('lst'),by=new Map([...cards,...DIC].map(c=>[c.id,c]));
   const render=q=>{q=(q||'').toLowerCase().trim().replace(/[’‘]/g,"'");
     const f=q?cards.filter(c=>(c.w+' '+c.m).toLowerCase().includes(q)):cards.slice();
-    lst.innerHTML=f.sort((a,b)=>q?(bare(b.w)===q)-(bare(a.w)===q)||(b.w.toLowerCase().includes(q)-a.w.toLowerCase().includes(q))||a.w.length-b.w.length:0).slice(0,300).map(li).join('');
+    const rc=searchable&&!q?Object.keys(S.rc).sort((a,b)=>S.rc[b]-S.rc[a]).slice(0,50).map(i=>by.get(i)).filter(Boolean):[];
+    lst.innerHTML=(rc.length?'<h3 class="pt">Modifiés récemment</h3>'+rc.map(li).join('')+'<h3 class="pt">Tous les mots</h3>':'')+f.filter(c=>!rc.includes(c)).sort((a,b)=>q?(bare(b.w)===q)-(bare(a.w)===q)||(b.w.toLowerCase().includes(q)-a.w.toLowerCase().includes(q))||a.w.length-b.w.length:0).slice(0,300).map(li).join('');
     if(searchable&&q.length>1){const o=DIC.filter(x=>(x.w+' '+x.m).toLowerCase().includes(q)).slice(0,40);if(o.length)lst.insertAdjacentHTML('beforeend','<h3 class="pt">Autres mots vus dans les examens</h3>'+o.map(li).join(''))}
     if(!lst.innerHTML)lst.innerHTML='<p class="sub">Aucun résultat.</p>';
   };
@@ -341,7 +342,8 @@ S.r=S.r&&typeof S.r==='object'?S.r:{};
 const rv=id=>S.r[id]||0;
 const dots=c=>st(c.id)===1?`<span class="dots" role="img" aria-label="${rv(c.id)} révisions réussies sur ${NEED}">${Array.from({length:NEED},(_,i)=>`<i class="${i<rv(c.id)?'on':''}"></i>`).join('')}</span>`:'';
 const hl=c=>esc(c.w);const NFQ=c=>c.id.startsWith('TR:')?'Quel mot plus précis ?':c.id.startsWith('OR:')?'Comment l’écrit-on en français ?':'Quel est le bon mot français ?';
-const toReview=c=>{S.p[c.id]=1;delete S.r[c.id]};
+const touchW=id=>{S.rc[id]=Date.now();const k=Object.keys(S.rc);if(k.length>120)k.sort((a,b)=>S.rc[b]-S.rc[a]).slice(100).forEach(x=>delete S.rc[x])};
+const toReview=c=>{touchW(c.id);S.p[c.id]=1;delete S.r[c.id]};
 // ---------- keyboard: each screen sets keyFn; Esc goes back everywhere ----------
 let keyFn=null;
 document.addEventListener('keydown',e=>{
@@ -363,7 +365,8 @@ function flyOut(m,ok){
   g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));g.removeAttribute('id');g.classList.remove('rise');box.className='fly';box.setAttribute('aria-hidden','true');
   g.style.cssText=`position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;g.dataset.go=ok?'y':'n';g.style.setProperty('--s',1);box.append(g);document.body.append(box);
   const f=g.querySelector('.back-face');if(f&&face)f.scrollTop=face.scrollTop;const w=(innerWidth/2+r.width)*(ok?1:-1);
-  const a=g.animate(calm()?[{opacity:1},{opacity:0}]:[{transform:tilt(x),opacity:1},{transform:`translateX(${w}px) rotate(${ok?20:-20}deg)`,opacity:.9}],{duration:calm()?120:Math.max(200,340-Math.abs(x)*.5),easing:'cubic-bezier(.4,.1,.7,.6)',fill:'forwards'});
+  const qc=m.classList.contains('quick')&&g.firstElementChild,turn=qc?`rotateY(${ok?180:-180}deg)`:'';if(qc&&!calm()){const from=qc.style.transform||'rotateY(0deg)';qc.style.transition='none';qc.style.transform=turn;qc.animate([{transform:from},{transform:turn}],{duration:380,easing:'cubic-bezier(.3,.4,.4,1)'})}
+  const a=g.animate(calm()?[{opacity:1},{opacity:0}]:[{transform:tilt(x),opacity:1},{transform:`translateX(${w}px) rotate(${ok?20:-20}deg)`,opacity:.9}],{duration:calm()?120:qc?620:420,easing:'cubic-bezier(.35,.15,.55,.95)',fill:'forwards'});
   a.onfinish=a.oncancel=()=>box.remove();setTimeout(()=>box.remove(),900)}
 // the page is locked while a card shows; only a card back too long for the screen scrolls inside itself
 const locked=()=>document.documentElement.classList.contains('cards');
@@ -371,15 +374,23 @@ function fit(){const m=document.getElementById('mv');document.documentElement.cl
 addEventListener('resize',fit);
 document.addEventListener('touchmove',e=>{if(locked()&&e.cancelable&&!sheet.classList.contains('open')&&!document.querySelector('.pz')&&!e.target.closest('.long .back-face'))e.preventDefault()},{passive:false});
 function swipe(m,done){
-  let id=null,x0,y0,t0,x=0,on=false,skip=false;
-  const put=v=>{x=v;m.dataset.x=v;const q=m.classList.contains('quick');m.style.transform=v?tilt(m.classList.contains('fresh')?v*.35:q?v*.3:v):'';if(q){const c=m.firstElementChild,k=Math.min(1,Math.abs(v)/130);c.style.transition='none';c.style.transform=v?`rotateY(${Math.sign(v)*180*k*k*(3-2*k)}deg)`:''}m.dataset.go=v>0?'y':v<0?'n':'';m.style.setProperty('--s',Math.min(1,Math.abs(v)/90))};
+  let id=null,x0,y0,x=0,on=false,skip=false;
+  const put=v=>{x=v;m.dataset.x=v;const q=m.classList.contains('quick');m.style.transform=v?tilt(m.classList.contains('fresh')?v*.35:q?v*.3:v):'';if(q){const c=m.firstElementChild,k=Math.min(1,Math.abs(v)/95);c.style.transition='none';c.style.transform=v?`rotateY(${Math.sign(v)*180*k*k*(3-2*k)}deg)`:''}m.dataset.go=v>0?'y':v<0?'n':'';m.style.setProperty('--s',Math.min(1,Math.abs(v)/55))};
   const home=()=>{m.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';put(0);if(m.classList.contains('quick'))m.firstElementChild.style.transition='transform .3s ease-out';setTimeout(()=>{m.style.transition='';m.firstElementChild.style.transition=''},310)};
-  m.onpointerdown=e=>{skip=false;if(id!==null||e.button||m.dataset.busy)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;t0=e.timeStamp;on=skip=false;m.classList.remove('rise')};
+  let hist=[];
+  // ends the drag however it stops: finger lifted, screen edge reached, or the phone taking the touch away
+  const end=edge=>{if(id===null)return;id=null;if(!on)return;on=false;const a=hist[0],b=hist[hist.length-1],v=a&&b.t>a.t?(b.x-a.x)/(b.t-a.t):0,d=Math.sign(x),n=Math.abs(x);
+    if((edge&&n>=12)||(n>30&&v*d>-.25)||(n>18&&v*d>.2)){if(!done(x>0))home()}else home()};
+  m.onpointerdown=e=>{skip=false;if(e.button)return;if(id!==null){if(e.pointerType==='touch'&&!e.isPrimary)return;id=null;on=false;put(0)}
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;x=0;hist=[];on=false;m.classList.remove('rise')};
   m.onpointermove=e=>{if(e.pointerId!==id)return;const dx=e.clientX-x0,dy=e.clientY-y0;
     if(!on){if((!locked()||m.classList.contains('long'))&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){id=null;return}if(Math.abs(dx)<10)return;on=skip=true;m.style.transition='';try{m.setPointerCapture(id)}catch(_){}}
-    put(dx)};
-  m.onpointerup=e=>{if(e.pointerId!==id)return;id=null;if(!on)return;on=false;const v=Math.abs(x)/Math.max(1,e.timeStamp-t0);if(Math.abs(x)>90||(Math.abs(x)>35&&v>.45)){if(!done(x>0))home()}else home()};
-  m.onpointercancel=e=>{if(e.pointerId!==id)return;id=null;if(on){on=false;home()}};
+    hist.push({x:dx,t:e.timeStamp});while(hist.length>2&&e.timeStamp-hist[0].t>90)hist.shift();put(dx);
+    if((dx>0&&e.clientX>=innerWidth-14)||(dx<0&&e.clientX<=14))end(true)};
+  m.onpointerup=e=>{if(e.pointerId===id)end()};
+  m.onpointercancel=e=>{if(e.pointerId===id)end(true)};
+  m.addEventListener('lostpointercapture',e=>{if(e.target===m&&e.pointerId===id)end(true)});
+  m.addEventListener('touchend',e=>{if(!e.touches.length)setTimeout(end,40)});m.addEventListener('touchcancel',()=>setTimeout(()=>end(true),40));
   m.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();e.preventDefault()}},true);
   m.ondragstart=()=>false}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -387,7 +398,7 @@ function study(cards,t,s){
   setTitle(t,s);
   const words=S.set.shuffle==='1'?shuffle(cards):cards.slice(), inS=new Set(words.map(c=>c.id)), done=new Set(), total=()=>inS.size;
   warm(words);
-  let queue=words.map(c=>({c})), since=0, flipped=false, seen=false, quick=false, busy=null, it=null, cur=null; const used=new Set();
+  let queue=words.map(c=>({c})), since=0, flipped=false, seen=false, quick=false, it=null, cur=null; const used=new Set();
   const all=words.slice();
   // an already known word, now and then, and also to keep reviews apart when few cards are left
   function known(){const near=new Set(all.map(c=>c.wk));let k=ALL.filter(c=>!c.nf&&st(c.id)===2&&!inS.has(c.id)&&!used.has(c.id));if(!k.length)k=all.filter(c=>done.has(c.id)&&st(c.id)===2&&(!it||c.id!==it.c.id)&&!queue.some(x=>x.c.id===c.id));if(!k.length)return null;const c=k[Math.floor(Math.random()*k.length)];used.add(c.id);return {c,x:1}}
@@ -395,7 +406,7 @@ function study(cards,t,s){
   function show(first){
     if(!queue.some(x=>!x.x))return finish();
     if(++since>=12&&!queue[0].x){since=0;const k=known();if(k)queue.unshift(k)}
-    it=queue[0];cur=it.c;flipped=false;seen=false;busy=null;quick=!!it.x||(st(cur.id)===1&&rv(cur.id)>=2);const enFirst=S.set.dir==='en'&&!cur.nf,left=total()-done.size;
+    it=queue[0];cur=it.c;flipped=false;seen=false;quick=!!it.x||(st(cur.id)===1&&rv(cur.id)>=2);const enFirst=S.set.dir==='en'&&!cur.nf,left=total()-done.size;
     app.innerHTML=`<div class="prog"><span>${done.size}/${total()} terminés</span><span>${left} restant${left>1?'s':''}</span></div>${bar(counts(all),'big')}${legend(counts(all))}
     <div class="scene">${Array.from({length:Math.max(0,Math.min(5,left)-1)},(_,i)=>`<i class="under${first?"":" up"}" style="--i:${i+1};z-index:${-i}"></i>`).join("")}<div class="mover ${quick?"quick":"fresh"}${first?"":" rise"}" id="mv"><div class="card" id="card">
       <div class="face">${tick(cur,"lg")}<span class="tag">${enFirst?'English → Français':cur.nf?(cur.id.startsWith('TR:')?'Mieux que « très »':'Anglais → français'):'Français'}${lvt(cur)}${it.x?' · rappel':''}</span>
@@ -411,8 +422,8 @@ function study(cards,t,s){
     const pw=document.getElementById('pw'); if(pw)pw.onclick=e=>{e.stopPropagation();speak(cur.wk,cur.say||cur.w,pw)};
     const pw2=document.getElementById('pw2'); pw2.onclick=e=>{e.stopPropagation();speak(cur.wk,cur.say||cur.w,pw2)};
     const ps=document.getElementById('ps'); ps.onclick=e=>{e.stopPropagation();speak(cur.sk,cur.s,ps)};
-    fit();bindTicks(app);swipe(document.getElementById('mv'),ok=>seen?(mark(ok),true):quick?(turn(ok),true):(flip(),false));
-    keyFn=(k,e)=>{if(busy){if(!e.repeat&&(k==='space'||k.startsWith('arrow')))busy();return true}const see=flipped||!(enFirst||cur.nf);
+    fit();bindTicks(app);swipe(document.getElementById('mv'),ok=>seen?(mark(ok),true):quick?(mark(ok),true):(flip(),false));
+    keyFn=(k,e)=>{const see=flipped||!(enFirst||cur.nf);
       if(k==='space'){if(!e.repeat)flip();return true}
       if(k==='arrowright'||k==='arrowleft'){if(!e.repeat)mark(k==='arrowright');return true}
       if(k==='a'){if(see&&!e.repeat)speak(cur.wk,cur.say||cur.w,flipped||!pw?pw2:pw);return true}
@@ -422,20 +433,16 @@ function study(cards,t,s){
     if(!enFirst && !cur.nf && S.set.auto==='1' && !first) speak(cur.wk,cur.say||cur.w,pw);
   }
   function flip(){
-    if(busy)return busy();const card=document.getElementById('card'); flipped=!flipped;if(!seen){seen=true;document.getElementById('mv').classList.remove('fresh','quick')} card.classList.toggle('flipped',flipped);if(flipped&&cur.nf&&S.set.auto==='1')speak(cur.wk,cur.say,document.getElementById('pw2'));
+    const card=document.getElementById('card'); flipped=!flipped;if(!seen){seen=true;document.getElementById('mv').classList.remove('fresh','quick')} card.classList.toggle('flipped',flipped);if(flipped&&cur.nf&&S.set.auto==='1')speak(cur.wk,cur.say,document.getElementById('pw2'));
     if(flipped){
       document.getElementById('ctrl').innerHTML=`<div class="answer"><button class="no" id="no" aria-label="À revoir"><span aria-hidden="true">←</span> À revoir</button><button class="yes" id="yes" aria-label="Je savais">Je savais <span aria-hidden="true">→</span></button></div>`;
       document.getElementById('no').onclick=()=>mark(false); document.getElementById('yes').onclick=()=>mark(true);
       if(S.set.dir==='en' && !cur.nf && S.set.auto==='1') speak(cur.wk,cur.say||cur.w,document.getElementById('pw2'));
     }
   }
-  function turn(ok){
-    const m=document.getElementById('mv'),c=m.firstElementChild,d=ok?1:-1,t=calm()?'none':'.38s cubic-bezier(.2,.7,.2,1)';apply(ok);
-    m.classList.remove('rise');m.dataset.busy=1;void m.offsetWidth;m.style.transition=t==='none'?t:'transform '+t;c.style.transition=m.style.transition;m.style.setProperty('--s',1);m.dataset.go=ok?'y':'n';m.dataset.x=9*d;m.style.transform=tilt(9*d);c.style.transform=`rotateY(${180*d}deg)`;
-    let on=true;busy=()=>{if(!on)return;on=false;clearTimeout(w);if(!m.isConnected)return;flyOut(m,ok);show(false)};const w=setTimeout(()=>busy&&busy(),ok?1300:1900)}
-  function mark(ok){if(!seen)return quick?turn(ok):flip();flyOut(document.getElementById('mv'),ok);apply(ok);show(false)}
+  function mark(ok){if(!seen&&!quick)return flip();flyOut(document.getElementById('mv'),ok);apply(ok);show(false)}
   function apply(ok){
-    queue.shift();const c=cur;
+    queue.shift();const c=cur;touchW(c.id);
     if(!ok){toReview(c);if(!inS.has(c.id)){inS.add(c.id);all.push(c)}done.delete(c.id);space({c},GAP[0])}
     else if(st(c.id)===1){const n=rv(c.id)+1;if(n>=NEED){S.p[c.id]=2;delete S.r[c.id];done.add(c.id)}else{S.r[c.id]=n;space({c},GAP[n])}}
     else{S.p[c.id]=2;if(inS.has(c.id))done.add(c.id)}

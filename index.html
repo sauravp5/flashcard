@@ -172,7 +172,7 @@ function clear(keys,done){
     ks.forEach(k=>{const r=localStorage.getItem(k);if(r!=null)snap[k]=r});
     try{put(U,{d:Date.now(),k:snap})}catch(e){if(!confirm('There is no room to keep an undo copy. Clear anyway?'))return}
     ks.forEach(k=>{const v=get(k);if(!v)return;
-      if(k==='tefcards_v1'){v.p={};v.r={};v.sp={};v.nw={};v.rc={}}
+      if(k==='tefcards_v1'){v.p={};v.r={};v.sp={};v.nw={};v.rc={};v.ses={};v.dy={}}
       else if(k==='tef-writing'){const drafts=q('#tcld').checked;for(const id in v.t){if(drafts||!(v.t[id].d||'').trim())delete v.t[id];else v.t[id]={...v.t[id],r:0}}}
       else if(k==='tef-mock'){v.h=[];v.cur=null}
       else{v.t={};if(v.b)v.b={};if(v.pd)v.pd={};if('last' in v)v.last=0}
@@ -197,7 +197,7 @@ const AUDIO = window.TEF_AUDIO=window.TEF_AUDIO||{};
 const LS='tefcards_v1';
 function load(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-let S=load(); S.p=S.p||{};S.sp=S.sp&&typeof S.sp==='object'?S.sp:{};S.rc=S.rc&&typeof S.rc==='object'?S.rc:{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
+let S=load(); S.p=S.p||{};S.sp=S.sp&&typeof S.sp==='object'?S.sp:{};S.rc=S.rc&&typeof S.rc==='object'?S.rc:{};S.ses=S.ses&&typeof S.ses==='object'?S.ses:{}; S.set=Object.assign({auto:'1',dir:'fr',rate:'1',shuffle:'1'},S.set||{});
 const LEVEL=50;
 const app=document.getElementById('app'), titleEl=document.getElementById('title'), backBtn=document.getElementById('backBtn');
 const ICON='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
@@ -281,12 +281,13 @@ function home(){
   setTitle('TEF Flashcards','A2 · B1 · B2 · C1 · C2 · avec audio');
   const all=ALL,c=counts(CORE),missed=all.filter(x=>st(x.id)===1),sec=g=>VIEW.map((d,i)=>d.g===g?deckBtn(d,i):'').join('');
   let h=`<h2 class="sec">Bonjour !</h2><p class="sub">${c.k} mots maîtrisés sur ${c.n} mots essentiels. Commence par « Question words », puis les paquets de lecture et d’écoute.</p>${bar(c)}`;
+  h+=sesBox();
   h+=`<div class="row" style="margin-top:14px">`+(missed.length?`<button class="pill primary" id="revMissed">${missed.length>1?`Revoir mes ${missed.length} mots`:"Revoir mon mot"} à travailler</button>`:'')+`<button class="pill" id="searchAll">Rechercher un mot</button>${pn()?'<button class="pill" id="qs">Sauvegarder (JSON)</button>':""}<button class="pill" id="spB">Orthographe ✓${ticked().length?` (${ticked().length})`:""}</button></div>`;
   h+='<h2 class="sec">Par épreuve</h2>'+sec(0)+'<h2 class="sec">Par niveau</h2><p class="sub">Les mêmes mots, classés par niveau. Ta progression est partagée.</p>'+sec(1)+'<h2 class="sec">Bonus : français et anglais</h2><p class="sub">En plus des mots essentiels.</p>'+sec(2);
   h+=saveBox(true)+`<p class="foot">Voix : Piper et Kokoro, voix SIWIS (CC BY 4.0). Projet personnel, sans lien avec Le français des affaires ni la CCI Paris Île-de-France.</p>`;h+=`<p class="foot">Tape « Je savais » pour maîtriser un mot, « À revoir » pour le mettre en révision : il revient jusqu’à 5 bonnes réponses, puis un quiz vérifie tout.</p>`;
   app.innerHTML=h;bindSave();const qs=document.getElementById('qs');if(qs)qs.onclick=()=>{saveFile();qs.textContent='Fichier enregistré ✓'};
   app.querySelectorAll('.deck').forEach(b=>b.onclick=()=>go(()=>deckView(+b.dataset.i)));
-  const rm=document.getElementById('revMissed'); if(rm)rm.onclick=()=>go(()=>study(missed,'Mots à travailler','Tous les paquets'));
+  bindSes();const rm=document.getElementById('revMissed'); if(rm)rm.onclick=()=>go(()=>study(missed,'Mots à travailler','Tous les paquets'));
   document.getElementById('searchAll').onclick=()=>go(searchView);document.getElementById('spB').onclick=()=>go(spellHome);
 }
 // ---------- deck ----------
@@ -336,6 +337,15 @@ function listView(cards,t,s,searchable){
   bindList(lst,by);
   render(''); const q=document.getElementById('q'); if(q)q.oninput=()=>render(q.value);
 }
+// ---------- unfinished sessions: saved after every answer, so leaving never starts over ----------
+let BYID=null;const byId=i=>(BYID=BYID||new Map(ALL.map(c=>[c.id,c]))).get(i);
+const readSes=k=>{try{const v=JSON.parse(S.ses[k]);return v&&Date.now()-v.at<12096e5?v:null}catch(e){return null}};
+function putSes(k,v){S.ses[k]=JSON.stringify({...v,at:Date.now()});const a=Object.keys(S.ses);if(a.length>6)a.sort((x,y)=>(readSes(y)||{at:0}).at-(readSes(x)||{at:0}).at).slice(6).forEach(x=>delete S.ses[x])}
+function lastSes(){let b=null;for(const k in S.ses){const v=readSes(k);if(v&&(!b||v.at>b.v.at))b={k,v}}return b}
+function openSes({k,v}){const cs=v.all.map(byId).filter(Boolean);if(!cs.length){delete S.ses[k];save();return home()}go(()=>v.k==='q'?quiz(cs,v.t):study(cs,v.t,v.s))}
+function sesBox(){const b=lastSes();if(!b)return'';const v=b.v,q=v.k==='q';
+  return`<div class="goal ses"><b>${q?'Quiz':'Cartes'} à reprendre</b><p>${esc(v.t)} : ${q?`question ${Math.min(v.i+1,v.all.length)} sur ${v.all.length}`:v.q.some(x=>!x[1])?`${v.done.length} mot${v.done.length>1?'s':''} terminé${v.done.length>1?'s':''} sur ${v.all.length}`:'cartes terminées, il reste le quiz'}</p><div class="row"><button class="pill primary" id="sgo">Reprendre</button><button class="pill" id="sx">Abandonner</button></div></div>`}
+function bindSes(){const g=document.getElementById('sgo');if(!g)return;const b=lastSes();g.onclick=()=>openSes(b);document.getElementById('sx').onclick=()=>{delete S.ses[b.k];save();home()}}
 // ---------- study: red words need 5 spaced correct reviews, then a quiz ----------
 const NEED=5,GAP=[3,5,8,12,16];
 S.r=S.r&&typeof S.r==='object'?S.r:{};
@@ -395,11 +405,17 @@ function swipe(m,done){
   m.ondragstart=()=>false}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function study(cards,t,s){
-  setTitle(t,s);
-  const words=S.set.shuffle==='1'?shuffle(cards):cards.slice(), inS=new Set(words.map(c=>c.id)), done=new Set(), total=()=>inS.size;
+  setTitle(t,s);const SK=t+'|'+(s||''),R0=readSes(SK),old=R0&&R0.k==='c'?R0.all.map(byId).filter(Boolean):null;
+  const words=old||(S.set.shuffle==='1'?shuffle(cards):cards.slice()), inS=new Set(words.map(c=>c.id)), done=new Set(), total=()=>inS.size;
   warm(words);
   let queue=words.map(c=>({c})), since=0, flipped=false, seen=false, quick=false, it=null, cur=null; const used=new Set();
   const all=words.slice();
+  if(old){ // back to the same place; words changed elsewhere in the meantime are put right
+    R0.done.forEach(i=>{const c=byId(i);if(c&&inS.has(i)){if(st(i)===1)queue.push({c});else done.add(i)}});
+    const keep=queue.splice(words.length);queue=R0.q.map(([i,x,v])=>({c:byId(i),x,v})).filter(o=>{if(!o.c||(o.x&&st(o.c.id)!==2))return false;if(!o.x&&o.v!==2&&st(o.c.id)===2){done.add(o.c.id);return false}return true}).map(({c,x})=>x?{c,x}:{c}).concat(keep);
+    since=R0.since||0;(R0.used||[]).forEach(i=>used.add(i));
+    if(t!=='Nouveaux mots')cards.forEach(c=>{if(!inS.has(c.id)){inS.add(c.id);all.push(c);queue.push({c})}})}
+  const keepSes=()=>putSes(SK,{k:'c',t,s:s||'',all:all.map(c=>c.id),done:[...done],q:queue.map(o=>[o.c.id,o.x?1:0,st(o.c.id)]),since,used:[...used].slice(-60)});
   // an already known word, now and then, and also to keep reviews apart when few cards are left
   function known(){const near=new Set(all.map(c=>c.wk));let k=ALL.filter(c=>!c.nf&&st(c.id)===2&&!inS.has(c.id)&&!used.has(c.id));if(!k.length)k=all.filter(c=>done.has(c.id)&&st(c.id)===2&&(!it||c.id!==it.c.id)&&!queue.some(x=>x.c.id===c.id));if(!k.length)return null;const c=k[Math.floor(Math.random()*k.length)];used.add(c.id);return {c,x:1}}
   function space(item,gap){while(queue.length<Math.min(gap,3)){const k=known();if(!k)break;queue.push(k)}queue.splice(Math.min(queue.length,gap+Math.floor(Math.random()*2)),0,item)}
@@ -446,12 +462,13 @@ function study(cards,t,s){
     if(!ok){toReview(c);if(!inS.has(c.id)){inS.add(c.id);all.push(c)}done.delete(c.id);space({c},GAP[0])}
     else if(st(c.id)===1){const n=rv(c.id)+1;if(n>=NEED){S.p[c.id]=2;delete S.r[c.id];done.add(c.id)}else{S.r[c.id]=n;space({c},GAP[n])}}
     else{S.p[c.id]=2;if(inS.has(c.id))done.add(c.id)}
-    save();
+    keepSes();save();
   }
   function finish(){
+    delete S.ses[SK];putSes('quiz|'+t,{k:'q',t,all:all.map(c=>c.id),i:0,bad:[],sb:[]});save();
     document.documentElement.classList.remove('cards');keyFn=null;app.innerHTML=`<div class="done-box"><div class="big">Cartes terminées</div><p class="sub">Maintenant, un quiz sur ${all.length>1?`ces ${all.length} mots`:'ce mot'}. Chaque erreur repart en révision.</p>
     <div class="row" style="justify-content:center"><button class="pill primary" id="qz">Commencer le quiz</button><button class="pill" id="backL">Plus tard</button></div></div>`;
-    document.getElementById('qz').onclick=()=>quiz(all,t); document.getElementById('backL').onclick=()=>backBtn.onclick();
+    document.getElementById('qz').onclick=()=>quiz(all,t,1); document.getElementById('backL').onclick=()=>backBtn.onclick();
   }
   show(true);
 }
@@ -464,12 +481,13 @@ function choices(c,f){
   for(const pool of c.nf?[d.cards.filter(x=>x.id.slice(0,3)===c.id.slice(0,3))]:[d.cards.filter(x=>!x.nf&&art(x.w)===art(c.w)),d.cards.filter(x=>!x.nf),CORE.filter(x=>!x.nf)])for(const x of shuffle(pool)){if(out.length===3)break;if(ok(x)&&!seen.has(x[f])){seen.add(x[f]);out.push(x)}}
   return shuffle([c,...out]);
 }
-function quiz(cards,t){
-  setTitle(t,'Quiz');warm(cards);const Q=shuffle(cards),bad=[],sb=[];let i=0;
+function quiz(cards,t,fresh){
+  setTitle(t,'Quiz');warm(cards);const QK='quiz|'+t,R0=fresh?null:readSes(QK),old=R0&&R0.k==='q'&&R0.i<R0.all.length?R0:null,un=a=>a.map(byId).filter(Boolean),Q=old?un(old.all):shuffle(cards),bad=old?un(old.bad):[],sb=old?un(old.sb):[];let i=old?Math.min(old.i,Q.length-1):0;
+  const keepSes=()=>{if(i+1<Q.length)putSes(QK,{k:'q',t,all:Q.map(c=>c.id),i:i+1,bad:bad.map(c=>c.id),sb:sb.map(c=>c.id)});else delete S.ses[QK];save()};if(fresh&&Q.length){putSes(QK,{k:'q',t,all:Q.map(c=>c.id),i:0,bad:[],sb:[]});save()}
   const wr=(c,i)=>S.sp[c.id]||(!c.nf&&i%5===3&&c.w.split(' ').length<4&&!/[,+…]/.test(c.w));
   function ask(){
     if(i>=Q.length)return end();
-    const c=Q[i];if(wr(c,i))return writeQ(c,{mode:c.nf||i%2?'son':'sens',next:i+1<Q.length?'Suivant':'Voir le résultat',head:`<div class="prog"><span>Question ${i+1}/${Q.length}</span><span>${bad.length} erreur${bad.length>1?'s':''}</span></div><div class="pbar"><i style="width:${i/Q.length*100}%"></i></div>`,result(ok){if(!ok){S.sp[c.id]=1;sb.push(c)}else if(S.sp[c.id])S.sp[c.id]=2;save()},done(){i++;ask()}});
+    const c=Q[i];if(wr(c,i))return writeQ(c,{mode:c.nf||i%2?'son':'sens',next:i+1<Q.length?'Suivant':'Voir le résultat',head:`<div class="prog"><span>Question ${i+1}/${Q.length}</span><span>${bad.length} erreur${bad.length>1?'s':''}</span></div><div class="pbar"><i style="width:${i/Q.length*100}%"></i></div>`,result(ok){if(!ok){S.sp[c.id]=1;sb.push(c)}else if(S.sp[c.id])S.sp[c.id]=2;keepSes()},done(){i++;ask()}});
     const toEn=c.nf||i%2===0,f=toEn?'m':'w',o=choices(c,f);
     app.innerHTML=`<div class="prog"><span>Question ${i+1}/${Q.length}</span><span>${bad.length} erreur${bad.length>1?'s':''}</span></div><div class="pbar"><i style="width:${i/Q.length*100}%"></i></div>
     <div class="qzbox"><span class="tag">${c.nf?NFQ(c):toEn?'Que veut dire…':'Comment dit-on…'}</span><div class="word" style="${toEn?'':'font-family:var(--sans);font-size:24px'}">${esc(toEn?c.w:c.m)}</div></div>
@@ -477,7 +495,7 @@ function quiz(cards,t){
     let dn=false;keyFn=(k,e)=>{if(e.repeat)return k==='space';if(/^[1-4]$/.test(k)&&!dn){const b=app.querySelectorAll('.qo')[k-1];if(b)b.click();return true}if(k==='space'||(k==='enter'&&dn))return dn?press('#nq'):true;if(k==='a'&&(dn||(toEn&&!c.nf))){speak(c.wk,c.say||c.w);return true}if(k==='s'&&dn&&c.s){speak(c.sk,c.s);return true}};
     app.querySelectorAll('.qo').forEach(b=>b.onclick=()=>{dn=true;
       const ok=o[+b.dataset.j]===c;app.querySelectorAll('.qo').forEach((z,j)=>{z.disabled=true;if(o[j]===c)z.classList.add('y')});
-      if(!ok){b.classList.add('n');bad.push(c);toReview(c);save()}
+      if(!ok){b.classList.add('n');bad.push(c);toReview(c)}keepSes();
       document.getElementById('fb').innerHTML=`<p class="sub" style="margin-top:12px"><b>${ok?'Correct.':'Raté : ce mot repart en révision.'}</b> ${esc(c.w)} : ${esc(c.m)}${c.s?`<br><i>${esc(c.s)}</i>`:''}</p><button class="flipbtn" id="nq">${i+1<Q.length?'Suivant':'Voir le résultat'}</button>`;
       speak(c.wk,c.say||c.w);const n=document.getElementById('nq');n.onclick=()=>{i++;ask();scrollTo(0,0)};n.scrollIntoView({block:'nearest'});
     });
@@ -490,6 +508,7 @@ function quiz(cards,t){
   }
   ask();
 }
+window.TEFBUSY=()=>!!(document.getElementById('mv')||document.querySelector('.qzbox'));
 // ---------- spelling: ticked words (S.sp: 1 = to practise, 2 = last written correctly) ----------
 const ticked=()=>ALL.filter(c=>S.sp[c.id]);
 const tick=(c,cls)=>`<button class="tk ${cls||''}" data-tk="${esc(c.id)}" aria-pressed="${!!S.sp[c.id]}" aria-label="Pratiquer l’orthographe de ce mot">✓${cls?' Épeler':''}</button>`;
@@ -590,6 +609,7 @@ document.getElementById('imp').onclick=()=>document.getElementById('file').click
 document.getElementById('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)takeProg(await f.text())};
 const want=decodeURIComponent(location.hash.slice(1)),wi=VIEW.findIndex(d=>d.short===want);
 go(home);if(wi>=0)go(()=>deckView(wi));
+try{if(sessionStorage.getItem('tef-again')){sessionStorage.removeItem('tef-again');const b=lastSes();if(b&&Date.now()-b.v.at<6e5)openSes(b)}}catch(e){}
 })();
 </script>
 
